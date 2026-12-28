@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "sdk_version": "3.8.0",
+  "path": "/functions/v1/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://xtcicjrpznawnwvjdqhe.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "lotes-360-lateral",
+      "version": "0.1.0",
+      "title": "Lotes 360 Lateral"
+    },
+    "tools": [
+      {
+        "name": "listar_diagnosticos",
+        "title": "Listar diagnósticos",
+        "description": "Lista los diagnósticos (engagements) que la cuenta conectada puede ver, con el lote, el cliente y el estado. Úsalo para encontrar el diagnóstico de destino antes de cargar un documento.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "buscar": {
+              "type": "string",
+              "maxLength": 80,
+              "description": "Texto para filtrar por nombre de lote o de cliente."
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "listar_entregables",
+        "title": "Listar entregables de un diagnóstico",
+        "description": "Lista los entregables de un diagnóstico: tipo, nombre, versión, estado (borrador, publicado o archivado) y si son archivo o enlace externo.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "engagement_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Id del diagnóstico, tomado de listar_diagnosticos."
+            }
+          },
+          "required": [
+            "engagement_id"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "crear_enlace_de_carga",
+        "title": "Crear enlace temporal de carga",
+        "description": "Paso 1 para cargar un documento: devuelve un enlace temporal y privado para subir un archivo (PDF o imagen, máximo 25 MB) a un diagnóstico. Sube el archivo con una petición PUT a ese enlace y luego llama a registrar_documento_borrador o reemplazar_maestro_borrador con la ruta devuelta. Confirma con el usuario el diagnóstico de destino antes de usarlo.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "engagement_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Id del diagnóstico de destino."
+            },
+            "nombre_archivo": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Nombre del archivo con su extensión, por ejemplo DI_E2_2026.pdf."
+            }
+          },
+          "required": [
+            "engagement_id",
+            "nombre_archivo"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "registrar_documento_borrador",
+        "title": "Registrar documento en borrador",
+        "description": "Paso 2 para cargar un documento: registra como entregable en BORRADOR (versión 1, no visible para el cliente) un archivo ya subido con crear_enlace_de_carga. No publica nada. Para sustituir un entregable maestro existente usa reemplazar_maestro_borrador.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "engagement_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Id del diagnóstico de destino."
+            },
+            "storage_path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400,
+              "description": "Ruta devuelta por crear_enlace_de_carga."
+            },
+            "tipo": {
+              "type": "string",
+              "enum": [
+                "diagnostico_inmobiliario",
+                "presentacion_diagnostico",
+                "informe_area",
+                "documento_soporte",
+                "otro"
+              ],
+              "description": "Tipo de entregable. Usa documento_soporte para documentos del activo."
+            },
+            "nombre": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Nombre visible del documento."
+            },
+            "notas": {
+              "type": "string",
+              "maxLength": 2000,
+              "description": "Notas internas opcionales."
+            },
+            "tipo_analisis_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Área de análisis a la que se liga, si aplica."
+            }
+          },
+          "required": [
+            "engagement_id",
+            "storage_path",
+            "tipo",
+            "nombre"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "reemplazar_maestro_borrador",
+        "title": "Reemplazar maestro en borrador",
+        "description": "Reemplaza un entregable maestro (Diagnóstico Inmobiliario o Presentación) que está en BORRADOR por un PDF ya subido con crear_enlace_de_carga. Crea una versión nueva en borrador y deja la anterior archivada, sin borrarla. No funciona sobre maestros publicados ni publica nada. Confirma con el usuario antes de usarlo.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "entregable_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Id del entregable maestro en borrador, tomado de listar_entregables."
+            },
+            "storage_path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400,
+              "description": "Ruta del PDF devuelta por crear_enlace_de_carga para el mismo diagnóstico."
+            }
+          },
+          "required": [
+            "entregable_id",
+            "storage_path"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}

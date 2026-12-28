@@ -18,6 +18,7 @@ import PageLoadingFallback from "@/components/PageLoadingFallback";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
+import OAuthConsent from "./pages/OAuthConsent";
 
 // Lazy: resto del árbol — reduce bundle inicial
 const LotesRedirect = () => {
@@ -124,6 +125,7 @@ const App = () => (
             <Route path="/lotes/:id/ficha" element={<LoteFicha />} />
             <Route path="/lotes/:id" element={<LoteDetalle />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
             <Route path="/recuperar-contrasena" element={<RecuperarContrasena />} />
             <Route path="/restablecer-contrasena" element={<RestablecerContrasena />} />
             <Route path="/bienvenida" element={<Bienvenida />} />

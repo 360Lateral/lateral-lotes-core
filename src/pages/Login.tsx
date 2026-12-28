@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 
 import Logo from "@/components/ui/Logo";
 import Seo from "@/components/Seo";
+import { oauthReturnPath } from "@/lib/oauth-return-path";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +18,11 @@ const Login = () => {
   const [searchParams] = useSearchParams();
   const perfilParam = searchParams.get("perfil"); // "propietario" | "desarrollador" | "comisionista"
   const [tab, setTab] = useState<Tab>(perfilParam ? "register" : "login");
+  // Ruta de retorno (p. ej. la aprobación de una conexión externa); solo rutas locales válidas.
+  const nextRaw = searchParams.get("next");
+  const nextPath = nextRaw ? oauthReturnPath(nextRaw) : null;
+  const retorno = nextPath && nextPath !== "/" ? nextPath : null;
+  const urlRetorno = retorno ? new URL(retorno, window.location.origin).href : window.location.origin;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,7 +40,9 @@ const Login = () => {
     if (!loginSuccess || authLoading) return;
     if (!user) return;
 
-    if (isAdminOrExperto) {
+    if (retorno) {
+      navigate(retorno, { replace: true });
+    } else if (isAdminOrExperto) {
       navigate("/dashboard", { replace: true });
     } else if (isComisionista) {
       navigate("/comisionista", { replace: true });
@@ -45,12 +53,14 @@ const Login = () => {
     } else {
       navigate("/mercado", { replace: true });
     }
-  }, [loginSuccess, authLoading, user, isAdminOrExperto, isPropietario, isComisionista, isDesarrollador, userType, navigate]);
+  }, [loginSuccess, authLoading, user, isAdminOrExperto, isPropietario, isComisionista, isDesarrollador, userType, navigate, retorno]);
 
   // Also redirect if user arrives at /login already authenticated
   useEffect(() => {
     if (authLoading || !user || loginSuccess) return;
-    if (isAdminOrExperto) {
+    if (retorno) {
+      navigate(retorno, { replace: true });
+    } else if (isAdminOrExperto) {
       navigate("/dashboard", { replace: true });
     } else if (isComisionista) {
       navigate("/comisionista", { replace: true });
@@ -59,7 +69,7 @@ const Login = () => {
     } else {
       navigate("/mercado", { replace: true });
     }
-  }, [authLoading, user, isAdminOrExperto, isPropietario, isComisionista, navigate, loginSuccess]);
+  }, [authLoading, user, isAdminOrExperto, isPropietario, isComisionista, navigate, loginSuccess, retorno]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,7 +103,7 @@ const Login = () => {
     setGoogleLoading(true);
     try {
       const { error } = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+        redirect_uri: urlRetorno,
       });
       if (error) {
         setError("Error al iniciar sesión con Google. Intenta de nuevo.");
@@ -120,7 +130,7 @@ const Login = () => {
           full_name: fullName || undefined,
           user_type: perfilParam || undefined,
         },
-        emailRedirectTo: window.location.origin,
+        emailRedirectTo: urlRetorno,
       },
     });
 
