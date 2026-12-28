@@ -5241,6 +5241,7 @@ export type Database = {
         Args: { _engagement_id: string; _user_id: string }
         Returns: boolean
       }
+      es_foto_ejemplo_publica: { Args: { _path: string }; Returns: boolean }
       es_lote_ejemplo: { Args: { _lote_id: string }; Returns: boolean }
       exigir_permiso_accion: { Args: { p_permiso: string }; Returns: undefined }
       expirar_suscripciones_y_accesos: {

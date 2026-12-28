@@ -85,6 +85,13 @@
       "when": 1794426739814,
       "tag": "0011_portafolio_represented_owners",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798478821610,
+      "tag": "0012_tighten_selected_security_rules",
+      "breakpoints": true
     }
   ]
 }
